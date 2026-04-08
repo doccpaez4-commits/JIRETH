@@ -1,0 +1,96 @@
+/* =====================================================
+   ADMIN / REPORTES — Estilos Light Mode
+   ===================================================== */
+
+/* ─── Purchase status badges ─────────────────────────── */
+.status-paid     { background: var(--success-bg); color: var(--success); }
+.status-pending  { background: var(--warning-bg); color: var(--warning); }
+.status-partial  { background: var(--info-bg);    color: var(--info);    }
+
+/* ─── Inventory rows ─────────────────────────────────── */
+td code {
+  background: var(--bg-body);
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 0.78rem;
+  color: var(--red);
+  font-weight: 600;
+}
+
+/* ─── Admin Info Box ─────────────────────────────────── */
+.info-box {
+  background: var(--info-bg);
+  border: 1px solid var(--info-border);
+  border-left: 4px solid var(--info);
+  border-radius: var(--radius-md);
+  padding: 14px 16px;
+  font-size: 0.84rem;
+  color: var(--text-secondary);
+  line-height: 1.6;
+}
+.info-box strong { color: var(--info); }
+
+/* ─── Charts override for light mode ─────────────────── */
+.chart-card canvas {
+  border-radius: var(--radius-sm);
+}
+
+/* ─── Reports table row hover ────────────────────────── */
+#reports-sales-tbody tr:hover td {
+  background: var(--red-light);
+}
+
+/* ─── Inventory badge row status ─────────────────────── */
+.badge-active   { background: var(--success-bg); color: var(--success); }
+.badge-inactive { background: #F3F4F6;           color: var(--text-muted); }
+
+/* ─── Print receipt preview ──────────────────────────── */
+#print-receipt { display: none; }
+
+/* ─── Admin user table ───────────────────────────────── */
+#admin-users-tbody .badge {
+  font-size: 0.72rem;
+}
+
+/* ─── Purchase form card header ──────────────────────── */
+.form-section-title {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: 16px;
+  display: flex; align-items: center; gap: 8px;
+}
+.form-section-title::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+
+/* ─── KPI card variants ──────────────────────────────── */
+.kpi-pending .kpi-value {
+  color: #7C3AED;
+}
+.kpi-profit .kpi-value {
+  color: var(--red);
+}
+
+/* ─── Responsive adjustments ─────────────────────────── */
+@media (max-width: 768px) {
+  .charts-grid {
+    grid-template-columns: 1fr;
+  }
+  .two-col {
+    grid-template-columns: 1fr;
+  }
+  .kpi-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+  .period-selector {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .period-date-range {
+    margin-left: 0;
+  }
+}

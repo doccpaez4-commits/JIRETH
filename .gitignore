@@ -1,0 +1,38 @@
+# Archivos a ignorar en el repositorio Git
+
+# ─── Dependencias ─────────────────────────────────
+node_modules/
+
+# ─── Archivos de entorno (¡NUNCA subir al repo!) ──
+.env
+.env.local
+.env.production
+*.env
+
+# ─── Archivos de sistema macOS ────────────────────
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V8
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# ─── Archivos de IDEs ─────────────────────────────
+.vscode/
+.idea/
+*.sublime-project
+*.sublime-workspace
+
+# ─── Logs ─────────────────────────────────────────
+*.log
+npm-debug.log*
+
+# ─── NOTA DE SEGURIDAD SOBRE firebase-config.js ───
+# Las credenciales de Firebase (API key, etc.) son seguras para
+# estar en un repo público SIEMPRE Y CUANDO:
+# 1. Las reglas de Firestore estén correctamente configuradas (ver firestore.rules)
+# 2. En Firebase Console > Authentication > Settings > Authorized domains
+#    solo incluyas dominios de confianza (tu dominio + localhost)
+# 3. En Firebase Console > API Keys, restringe el API key a tu dominio
+# ─────────────────────────────────────────────────

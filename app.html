@@ -1,0 +1,914 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Jireth J.C. — Sistema de Gestión</title>
+  <meta name="description" content="Sistema contable y punto de venta para Restaurante Jireth J.C.">
+  <meta name="robots" content="noindex, nofollow">
+
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Pacifico&display=swap" rel="stylesheet">
+
+  <!-- Firebase SDK (compat) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+
+  <!-- Estilos propios -->
+  <link rel="stylesheet" href="css/main.css">
+  <link rel="stylesheet" href="css/pos.css">
+  <link rel="stylesheet" href="css/admin.css">
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════
+     LOADING OVERLAY
+═══════════════════════════════════════════════ -->
+<div class="loading-overlay" id="loading-overlay">
+  <div class="spinner"></div>
+  <p class="loading-text">Cargando Sistema Jireth J.C.…</p>
+</div>
+
+<!-- ═══════════════════════════════════════════════
+     TOAST CONTAINER
+═══════════════════════════════════════════════ -->
+<div id="toast-container"></div>
+
+<!-- ═══════════════════════════════════════════════
+     PRINT RECEIPT (oculto)
+═══════════════════════════════════════════════ -->
+<div id="print-receipt"></div>
+
+<!-- ═══════════════════════════════════════════════
+     APP LAYOUT
+═══════════════════════════════════════════════ -->
+<div class="app-layout">
+
+  <!-- ─── SIDEBAR ─────────────────────────────── -->
+  <nav class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+      <div class="sidebar-brand-logo">🍽️</div>
+      <div class="sidebar-brand-text">
+        <h2>Jireth J.C.</h2>
+        <span>Gestión del Restaurante</span>
+      </div>
+    </div>
+
+    <div class="sidebar-nav">
+      <div class="nav-section-label">Operaciones</div>
+
+      <button class="nav-item active" data-section="pos-section" onclick="navigateTo('pos-section')">
+        <span class="nav-icon">🛒</span>
+        <span class="nav-label">POS / Ventas</span>
+      </button>
+
+      <button class="nav-item" data-section="purchases-section" onclick="navigateTo('purchases-section')">
+        <span class="nav-icon">📦</span>
+        <span class="nav-label">Compras del Día</span>
+        <span class="nav-badge" id="purchases-badge" style="display:none">0</span>
+      </button>
+
+      <button class="nav-item" data-section="inventory-section" onclick="navigateTo('inventory-section')">
+        <span class="nav-icon">📋</span>
+        <span class="nav-label">Inventario</span>
+      </button>
+
+      <div class="nav-section-label" data-admin-only="true">Administración</div>
+
+      <button class="nav-item" data-section="reports-section"
+              data-admin-only="true"
+              onclick="navigateTo('reports-section'); initReports();">
+        <span class="nav-icon">📊</span>
+        <span class="nav-label">Reportes & KPIs</span>
+      </button>
+
+      <button class="nav-item" data-section="admin-section"
+              data-admin-only="true"
+              onclick="navigateTo('admin-section'); loadAdminSection();">
+        <span class="nav-icon">⚙️</span>
+        <span class="nav-label">Administración</span>
+      </button>
+    </div>
+
+    <div class="sidebar-footer">
+      <div class="user-card">
+        <div class="user-avatar" id="user-avatar">U</div>
+        <div class="user-info">
+          <div class="user-name" id="user-display-name">Cargando…</div>
+          <div class="user-role" id="user-display-role">—</div>
+        </div>
+        <button class="logout-btn" onclick="logout()" title="Cerrar sesión">⏏</button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- ─── MAIN CONTENT ────────────────────────── -->
+  <main class="main-content">
+    <!-- Top Bar -->
+    <div class="top-bar">
+      <span class="top-bar-title" id="page-title">🛒 Punto de Venta</span>
+      <div style="display:flex;align-items:center;gap:16px">
+        <span class="datetime-display" id="datetime-display"></span>
+        <button class="btn btn-ghost btn-sm" onclick="logout()" title="Cerrar sesión" style="display:none" id="mobile-logout">⏏ Salir</button>
+      </div>
+    </div>
+
+    <div class="content-area">
+
+      <!-- ══════════════════════════════════════
+           SECCIÓN: POS / VENTAS
+      ══════════════════════════════════════ -->
+      <section class="section active" id="pos-section">
+        <div class="page-header">
+          <h1 class="page-title">Punto de Venta</h1>
+          <p class="page-subtitle">Registra pedidos y factura al instante</p>
+        </div>
+
+        <div class="pos-layout">
+          <!-- Panel Menú -->
+          <div class="pos-menu-panel">
+            <div class="pos-search-area">
+              <div class="search-wrapper">
+                <span class="search-icon">🔍</span>
+                <input class="form-input" type="text" id="pos-search-input"
+                  placeholder="Buscar producto…"
+                  oninput="posSearch(this.value)">
+              </div>
+            </div>
+            <div class="pos-category-bar" id="pos-category-bar">
+              <!-- Generado por JS -->
+            </div>
+            <div class="pos-products-grid" id="pos-products-grid">
+              <!-- Generado por JS -->
+            </div>
+          </div>
+
+          <!-- Panel Pedido -->
+          <div class="pos-order-panel">
+            <div class="order-header">
+              <span class="order-title">Pedido Actual</span>
+              <span class="order-items-count" id="order-items-count">0</span>
+            </div>
+
+            <div class="order-items-list" id="order-items-list">
+              <div class="order-empty">
+                <div class="order-empty-icon">🛒</div>
+                <div class="order-empty-text">Agrega productos del menú</div>
+              </div>
+            </div>
+
+            <div class="order-footer">
+              <div class="order-summary">
+                <div class="order-summary-row">
+                  <span>Subtotal</span>
+                  <span id="order-subtotal-value">$0</span>
+                </div>
+                <div class="order-summary-row order-total">
+                  <span>TOTAL</span>
+                  <span class="total-value" id="order-total-value">$0</span>
+                </div>
+              </div>
+
+              <div class="payment-section">
+                <label class="payment-label">Método de pago</label>
+                <select class="form-select" id="payment-method">
+                  <option value="Efectivo">💵 Efectivo</option>
+                  <option value="Transferencia">📱 Transferencia / Nequi</option>
+                  <option value="Daviplata">💜 Daviplata</option>
+                  <option value="Tarjeta">💳 Tarjeta</option>
+                  <option value="Fiado">📒 Fiado</option>
+                </select>
+              </div>
+
+              <div class="btn-group" style="flex-direction:column">
+                <button class="btn btn-gold btn-block btn-lg" onclick="posRegisterSale()">
+                  ✅ Registrar Venta
+                </button>
+                <button class="btn btn-outline btn-block btn-sm" onclick="posClearOrder()" style="margin-top:6px">
+                  🗑 Limpiar Pedido
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ══════════════════════════════════════
+           SECCIÓN: COMPRAS DEL DÍA
+      ══════════════════════════════════════ -->
+      <section class="section" id="purchases-section">
+        <div class="page-header">
+          <h1 class="page-title">Compras del Día</h1>
+          <p class="page-subtitle">Registra insumos, proveedores y estado de pago</p>
+        </div>
+
+        <!-- Summary cards -->
+        <div class="kpi-grid" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr))">
+          <div class="kpi-card kpi-costs">
+            <div class="kpi-icon">🛒</div>
+            <div class="kpi-label">Compras Hoy</div>
+            <div class="kpi-value" id="purch-today-total">$0</div>
+            <div class="kpi-sub" id="purch-today-count">0 compras</div>
+          </div>
+          <div class="kpi-card kpi-profit">
+            <div class="kpi-icon">✅</div>
+            <div class="kpi-label">Pagado Hoy</div>
+            <div class="kpi-value" id="purch-today-paid">$0</div>
+          </div>
+          <div class="kpi-card kpi-pending">
+            <div class="kpi-icon">⏳</div>
+            <div class="kpi-label">Total Pendiente</div>
+            <div class="kpi-value" id="purch-pending-total">$0</div>
+            <div class="kpi-sub">Todas las fechas</div>
+          </div>
+        </div>
+
+        <!-- Formulario de compra -->
+        <div class="card" style="margin-bottom:24px">
+          <h3 style="font-size:0.95rem;font-weight:700;color:var(--text-primary);margin-bottom:18px">➕ Registrar Compra</h3>
+          <div class="form-grid">
+            <div class="form-group">
+              <label class="form-label">Fecha *</label>
+              <input class="form-input" type="date" id="purchase-date">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Producto / Insumo *</label>
+              <input class="form-input" type="text" id="purchase-item"
+                placeholder="Escribe cualquier producto u 'Otros'…" list="purchase-suggestions"
+                autocomplete="off">
+              <datalist id="purchase-suggestions">
+                <option value="Carne de res">
+                <option value="Pechuga de pollo">
+                <option value="Pierna de pollo">
+                <option value="Pollo entero">
+                <option value="Salchicha">
+                <option value="Chorizo">
+                <option value="Carne molida">
+                <option value="Costilla de res">
+                <option value="Cerdo">
+                <option value="Papa">
+                <option value="Yuca">
+                <option value="Zanahoria">
+                <option value="Cebolla">
+                <option value="Tomate">
+                <option value="Plátano">
+                <option value="Aguacate">
+                <option value="Arveja">
+                <option value="Fríjol">
+                <option value="Arroz">
+                <option value="Aceite">
+                <option value="Sal">
+                <option value="Azúcar">
+                <option value="Leche">
+                <option value="Huevos">
+                <option value="Arepas">
+                <option value="Pan">
+                <option value="Coca-Cola">
+                <option value="Agua">
+                <option value="Gas">
+                <option value="Otros">
+              </datalist>
+              <p style="font-size:0.7rem;color:var(--text-muted);margin-top:4px">💡 Puedes escribir cualquier producto. Si no aparece en la lista, escríbelo directamente.</p>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Categoría *</label>
+              <select class="form-select" id="purchase-category"></select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Proveedor</label>
+              <input class="form-input" type="text" id="purchase-supplier" placeholder="Ej: Carnicería La 14…">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Cantidad</label>
+              <input class="form-input" type="number" id="purchase-qty" step="0.1" min="0" placeholder="Ej: 5">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Unidad</label>
+              <select class="form-select" id="purchase-unit"></select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Costo Total ($) *</label>
+              <input class="form-input" type="number" id="purchase-total-cost" step="100" min="0" placeholder="Ej: 85000">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Estado de Pago</label>
+              <select class="form-select" id="purchase-status" onchange="togglePartialAmount()">
+                <option value="Pendiente de pago">⏳ Pendiente de pago</option>
+                <option value="Pagado">✅ Pagado</option>
+                <option value="Pago parcial">⚡ Pago parcial</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group" id="partial-amount-group" style="display:none">
+            <label class="form-label">Monto Pagado Parcialmente ($)</label>
+            <input class="form-input" type="number" id="purchase-partial-amount" step="100" min="0" placeholder="Ej: 30000">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Notas (opcional)</label>
+            <textarea class="form-input form-textarea" id="purchase-notes" placeholder="Observaciones…"></textarea>
+          </div>
+          <div class="btn-group">
+            <button class="btn btn-gold" onclick="registerPurchase()">💾 Registrar Compra</button>
+            <button class="btn btn-ghost" onclick="clearPurchaseForm()">🔄 Limpiar</button>
+          </div>
+        </div>
+
+        <!-- Historial de compras -->
+        <div class="table-container">
+          <div class="table-header">
+            <span class="table-title">Historial de Compras</span>
+            <div id="purchases-filter-tabs" class="filter-tabs" style="margin:0">
+              <button class="filter-tab active" data-status="Todas"           onclick="setPurchaseFilter('Todas')">Todas</button>
+              <button class="filter-tab"         data-status="Pendiente de pago" onclick="setPurchaseFilter('Pendiente de pago')">⏳ Pendientes</button>
+              <button class="filter-tab"         data-status="Pago parcial"      onclick="setPurchaseFilter('Pago parcial')">⚡ Parciales</button>
+              <button class="filter-tab"         data-status="Pagado"            onclick="setPurchaseFilter('Pagado')">✅ Pagadas</button>
+            </div>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>Fecha</th>
+                <th>Producto / Categoría</th>
+                <th>Proveedor</th>
+                <th>Cantidad</th>
+                <th>Estado</th>
+                <th>Valor</th>
+                <th>Cambiar Estado</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="purchases-tbody">
+              <tr><td colspan="8">
+                <div class="empty-state">
+                  <div class="empty-state-icon">📦</div>
+                  <div class="empty-state-title">Sin compras registradas</div>
+                </div>
+              </td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ══════════════════════════════════════
+           SECCIÓN: INVENTARIO
+      ══════════════════════════════════════ -->
+      <section class="section" id="inventory-section">
+        <div class="page-header" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px">
+          <div>
+            <h1 class="page-title">Inventario de Productos</h1>
+            <p class="page-subtitle">Gestiona el menú, precios y costos</p>
+          </div>
+          <button class="btn btn-gold" onclick="invNewProduct()" data-admin-only="true">
+            ➕ Nuevo Producto
+          </button>
+        </div>
+
+        <div class="table-container">
+          <div class="table-header">
+            <span class="table-title">Lista de Productos</span>
+            <span style="font-size:0.78rem;color:var(--text-muted)" id="inv-product-count"></span>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>Nombre</th>
+                <th>Categoría</th>
+                <th>Precio Venta</th>
+                <th>Costo Est.</th>
+                <th>Estado</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="inventory-tbody">
+              <tr><td colspan="6">
+                <div class="empty-state"><div class="empty-state-icon">📋</div><div class="empty-state-title">Cargando productos…</div></div>
+              </td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ══════════════════════════════════════
+           SECCIÓN: REPORTES & KPIs (SOLO ADMIN)
+      ══════════════════════════════════════ -->
+      <section class="section" id="reports-section">
+        <div class="page-header">
+          <h1 class="page-title">Reportes & KPIs</h1>
+          <p class="page-subtitle">Análisis de rentabilidad y desempeño del restaurante</p>
+        </div>
+
+        <!-- ═══ RESUMEN DEL DÍA (siempre visible) ═══ -->
+        <div class="card" style="margin-bottom:20px;border-left:4px solid var(--red)" id="daily-summary-card">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+            <div>
+              <div style="font-size:0.95rem;font-weight:800;color:var(--text-primary)">📅 Resumen del Día</div>
+              <div style="font-size:0.75rem;color:var(--text-muted)" id="daily-summary-date">Hoy</div>
+            </div>
+            <button class="btn btn-outline btn-sm" onclick="loadDailySummary()">🔄 Actualizar</button>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px">
+            <div style="text-align:center;padding:12px;background:var(--success-bg);border-radius:var(--radius-md);border:1px solid var(--success-border)">
+              <div style="font-size:0.68rem;font-weight:700;text-transform:uppercase;letter-spacing:0.5px;color:var(--success);margin-bottom:4px">💰 Ventas Hoy</div>
+              <div style="font-size:1.3rem;font-weight:800;color:var(--success)" id="daily-sales-total">$0</div>
+              <div style="font-size:0.7rem;color:var(--text-muted)" id="daily-sales-count">0 ventas</div>
+            </div>
+            <div style="text-align:center;padding:12px;background:var(--warning-bg);border-radius:var(--radius-md);border:1px solid var(--warning-border)">
+              <div style="font-size:0.68rem;font-weight:700;text-transform:uppercase;letter-spacing:0.5px;color:var(--warning);margin-bottom:4px">🛒 Compras Hoy</div>
+              <div style="font-size:1.3rem;font-weight:800;color:var(--warning)" id="daily-purchases-total">$0</div>
+              <div style="font-size:0.7rem;color:var(--text-muted)" id="daily-purchases-count">0 compras</div>
+            </div>
+            <div style="text-align:center;padding:12px;background:var(--danger-bg);border-radius:var(--radius-md);border:1px solid var(--danger-border)">
+              <div style="font-size:0.68rem;font-weight:700;text-transform:uppercase;letter-spacing:0.5px;color:var(--danger);margin-bottom:4px">⏳ Deudas Total</div>
+              <div style="font-size:1.3rem;font-weight:800;color:var(--danger)" id="daily-pending-debt">$0</div>
+              <div style="font-size:0.7rem;color:var(--text-muted)">Todas las fechas</div>
+            </div>
+            <div style="text-align:center;padding:12px;background:var(--primary-light,#FEF2F2);border-radius:var(--radius-md);border:1px solid var(--red-medium)">
+              <div style="font-size:0.68rem;font-weight:700;text-transform:uppercase;letter-spacing:0.5px;color:var(--red);margin-bottom:4px">📈 Ganancia Hoy</div>
+              <div style="font-size:1.3rem;font-weight:800" id="daily-profit">$0</div>
+              <div style="font-size:0.7rem;color:var(--text-muted)" id="daily-margin">0.0% margen</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Selector de período -->
+        <div class="period-selector">
+          <button class="period-btn active" data-period="today"  onclick="setReportsPeriod('today')">📅 Hoy</button>
+          <button class="period-btn"        data-period="week"   onclick="setReportsPeriod('week')">📅 Esta semana</button>
+          <button class="period-btn"        data-period="month"  onclick="setReportsPeriod('month')">📅 Este mes</button>
+          <button class="period-btn"        data-period="year"   onclick="setReportsPeriod('year')">📅 Este año</button>
+          <button class="period-btn"        data-period="custom" onclick="setReportsPeriod('custom')">📅 Personalizado</button>
+          <div class="period-date-range">
+            <input type="date" id="reports-from-date" onchange="setReportsPeriod('custom')">
+            <span>→</span>
+            <input type="date" id="reports-to-date"   onchange="setReportsPeriod('custom')">
+          </div>
+        </div>
+
+        <!-- Alerta de deudas -->
+        <div class="debts-alert" id="debt-alert" style="display:none">
+          <div class="debts-alert-icon">🚨</div>
+          <div class="debts-alert-info">
+            <h4>¡Hay deudas pendientes con proveedores!</h4>
+            <p>Revisa el módulo de Compras para regularizar los pagos.</p>
+          </div>
+          <div class="debts-amount" id="debt-alert-amount">$0</div>
+        </div>
+
+        <!-- KPI Cards -->
+        <div class="kpi-grid">
+          <div class="kpi-card kpi-revenue">
+            <div class="kpi-icon">💰</div>
+            <div class="kpi-label">Ingresos Brutos</div>
+            <div class="kpi-value" id="kpi-revenue">$0</div>
+            <div class="kpi-sub" id="kpi-sales-count">0 ventas</div>
+          </div>
+          <div class="kpi-card kpi-costs">
+            <div class="kpi-icon">🛒</div>
+            <div class="kpi-label">Total Compras</div>
+            <div class="kpi-value" id="kpi-costs">$0</div>
+          </div>
+          <div class="kpi-card kpi-profit">
+            <div class="kpi-icon">📈</div>
+            <div class="kpi-label">Ganancia Neta Est.</div>
+            <div class="kpi-value" id="kpi-profit">$0</div>
+          </div>
+          <div class="kpi-card kpi-margin">
+            <div class="kpi-icon">%</div>
+            <div class="kpi-label">Margen de Ganancia</div>
+            <div class="kpi-value" id="kpi-margin">0%</div>
+          </div>
+          <div class="kpi-card kpi-pending">
+            <div class="kpi-icon">⏳</div>
+            <div class="kpi-label">Deudas Pendientes</div>
+            <div class="kpi-value" id="kpi-pending">$0</div>
+          </div>
+        </div>
+
+        <!-- Gráficos -->
+        <div class="charts-grid">
+          <div class="chart-card">
+            <div class="chart-card-header">
+              <div>
+                <div class="chart-card-title">Ventas vs Compras por Día</div>
+                <div class="chart-card-subtitle">Comparación de ingresos y gastos</div>
+              </div>
+            </div>
+            <div style="height:260px">
+              <canvas id="chart-monthly"></canvas>
+            </div>
+          </div>
+          <div class="chart-card">
+            <div class="chart-card-header">
+              <div class="chart-card-title">Ventas por Categoría</div>
+            </div>
+            <div style="height:220px">
+              <canvas id="chart-category"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Top Productos + Tabla Ventas (2 col) -->
+        <div class="two-col" style="margin-bottom:24px">
+          <div class="chart-card">
+            <div class="chart-card-title" style="margin-bottom:14px">🏆 Top Productos Vendidos</div>
+            <ul class="top-products-list" id="top-products-list">
+              <li class="empty-state"><div class="empty-state-icon">📊</div><p>Sin datos</p></li>
+            </ul>
+          </div>
+          <div class="chart-card">
+            <div class="chart-card-title" style="margin-bottom:14px">🏪 Resumen de Proveedores</div>
+            <div class="suppliers-grid" id="suppliers-grid" style="grid-template-columns:1fr">
+              <div class="empty-state"><div class="empty-state-icon">🏪</div><p>Sin compras</p></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Resumen compras KPIs -->
+        <div id="reports-purchases-summary"></div>
+
+        <!-- Tabla de ventas -->
+        <div class="table-container" style="margin-bottom:24px">
+          <div class="table-header">
+            <span class="table-title">Detalle de Ventas</span>
+            <div class="btn-group">
+              <button class="btn btn-gold btn-sm" onclick="exportReportCSV()">📥 Exportar CSV</button>
+            </div>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>Fecha / Hora</th>
+                <th>Productos</th>
+                <th>Cajero</th>
+                <th>Método</th>
+                <th>Total</th>
+                <th>Ganancia Est.</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="reports-sales-tbody">
+              <tr><td colspan="7">
+                <div class="empty-state">
+                  <div class="empty-state-icon">🧾</div>
+                  <div class="empty-state-title">Sin ventas en el período</div>
+                </div>
+              </td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ══════════════════════════════════════
+           SECCIÓN: ADMINISTRACIÓN
+      ══════════════════════════════════════ -->
+      <section class="section" id="admin-section">
+        <div class="page-header">
+          <h1 class="page-title">Administración</h1>
+          <p class="page-subtitle">Gestión de usuarios y configuración del sistema</p>
+        </div>
+
+        <!-- Gestión de usuarios -->
+        <div class="card" style="margin-bottom:24px">
+          <h3 style="font-size:0.95rem;font-weight:700;color:var(--text-primary);margin-bottom:18px">👥 Usuarios del Sistema</h3>
+          <div style="background:rgba(244,165,0,0.06);border:1px solid var(--border);border-radius:var(--radius-md);padding:16px;margin-bottom:16px;font-size:0.85rem;color:var(--text-secondary)">
+            <strong style="color:var(--gold)">ℹ️ Para crear/gestionar usuarios:</strong><br>
+            Los usuarios se gestionan directamente desde <strong>Firebase Console → Authentication</strong>.<br>
+            Después de crear el usuario en Firebase Auth, edita su documento en <strong>Firestore → /users/{uid}</strong> y
+            cambia el campo <code style="background:rgba(0,0,0,0.3);padding:2px 6px;border-radius:4px">role</code> a <code style="background:rgba(0,0,0,0.3);padding:2px 6px;border-radius:4px">"admin"</code> o <code style="background:rgba(0,0,0,0.3);padding:2px 6px;border-radius:4px">"cashier"</code>.
+          </div>
+          <div class="table-container">
+            <table>
+              <thead>
+                <tr>
+                  <th>Nombre</th>
+                  <th>Correo</th>
+                  <th>Rol</th>
+                  <th>Acciones</th>
+                </tr>
+              </thead>
+              <tbody id="admin-users-tbody">
+                <tr><td colspan="4">
+                  <div class="empty-state"><div class="empty-state-icon">👥</div><div class="empty-state-title">Cargando usuarios…</div></div>
+                </td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Exportar datos completos e Inserción Masiva -->
+        <div class="two-col" style="margin-bottom:24px">
+          <div class="card">
+            <h3 style="font-size:0.95rem;font-weight:700;color:var(--text-primary);margin-bottom:18px">📥 Exportar Datos</h3>
+            <p style="font-size:0.85rem;color:var(--text-muted);margin-bottom:18px">
+              Descarga un reporte completo de todos los datos históricos del sistema en CSV.
+            </p>
+            <div class="btn-group">
+              <button class="btn btn-gold" onclick="exportAllDataCSV()">📥 Descargar Todo (CSV)</button>
+            </div>
+          </div>
+          
+          <div class="card" style="border-left:4px solid var(--danger)">
+            <h3 style="font-size:0.95rem;font-weight:700;color:var(--text-primary);margin-bottom:18px">⚠️ Semilla de Datos 2026</h3>
+            <p style="font-size:0.85rem;color:var(--text-muted);margin-bottom:18px">
+              Esta acción borrará todos los productos existentes y cargará el menú con los precios oficiales del 2026.
+            </p>
+            <div class="btn-group">
+              <button class="btn btn-danger" onclick="importMenu2026()">🚀 Importar Menú 2026</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </div><!-- /content-area -->
+  </main><!-- /main-content -->
+</div><!-- /app-layout -->
+
+<!-- ═══════════════════ MODALES ═══════════════════ -->
+
+<!-- Modal: Editar/Nuevo Producto -->
+<div class="modal-overlay hidden" id="inv-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title" id="inv-modal-title">Producto</span>
+      <button class="modal-close" onclick="closeModal('inv-modal')">✕</button>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Nombre del Producto *</label>
+      <input class="form-input" type="text" id="inv-product-name" placeholder="Ej: Sancocho de gallina">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Categoría *</label>
+      <select class="form-select category-select" id="inv-product-category"></select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Precio de Venta ($) *</label>
+      <input class="form-input" type="number" id="inv-product-price" step="100" min="0" placeholder="Ej: 14000">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Costo Estimado ($)</label>
+      <input class="form-input" type="number" id="inv-product-cost" step="100" min="0" placeholder="Ej: 5000">
+    </div>
+    <div class="btn-group" style="margin-top:20px">
+      <button class="btn btn-gold" onclick="invSaveProduct()">💾 Guardar</button>
+      <button class="btn btn-ghost" onclick="closeModal('inv-modal')">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Cambiar rol de usuario -->
+<div class="modal-overlay hidden" id="user-role-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">Cambiar Rol de Usuario</span>
+      <button class="modal-close" onclick="closeModal('user-role-modal')">✕</button>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Nombre</label>
+      <input class="form-input" type="text" id="edit-user-name" placeholder="Nombre del usuario">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Rol</label>
+      <select class="form-select" id="edit-user-role">
+        <option value="admin">⚙️ Administrador (acceso total)</option>
+        <option value="cashier">🛒 Cajero (POS, compras, inventario)</option>
+      </select>
+    </div>
+    <input type="hidden" id="edit-user-id">
+    <div class="btn-group" style="margin-top:20px">
+      <button class="btn btn-gold" onclick="saveUserRole()">💾 Guardar</button>
+      <button class="btn btn-ghost" onclick="closeModal('user-role-modal')">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Confirmación Genérica (Para WebViews/Móvil) -->
+<div class="modal-overlay hidden" id="confirm-modal" style="z-index:9999">
+  <div class="modal" style="max-width:320px;text-align:center">
+    <div style="font-size:3.5rem;margin-bottom:10px;text-align:center">⚠️</div>
+    <h3 style="font-size:1.2rem;font-weight:700;margin-bottom:10px;color:var(--text-primary)">Confirmar Acción</h3>
+    <p id="confirm-modal-text" style="font-size:0.95rem;color:var(--text-muted);margin-bottom:24px"></p>
+    <div class="btn-group" style="justify-content:center;gap:12px">
+      <button class="btn btn-danger" id="confirm-modal-btn-yes" style="flex:1">Sí, seguro</button>
+      <button class="btn btn-ghost" id="confirm-modal-btn-no" style="flex:1">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     SCRIPTS
+═══════════════════════════════════════════════ -->
+<script src="firebase-config.js"></script>
+<script src="demo-mode.js"></script>
+<script src="js/utils.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/pos.js"></script>
+<script src="js/inventory.js"></script>
+<script src="js/purchases.js"></script>
+<script src="js/reports.js"></script>
+
+<script>
+// ═══════════════════════════════════════════
+// INICIALIZACIÓN PRINCIPAL
+// ═══════════════════════════════════════════
+window.addEventListener('DOMContentLoaded', () => {
+  requireAuth((user, role) => {
+    // Iniciar módulos
+    startClock();
+    initPOS();
+    initInventory();
+    initPurchases();
+
+    // Mostrar sección inicial
+    navigateTo('pos-section');
+  });
+});
+
+// ═══════════════════════════════════════════
+// SECCIÓN ADMINISTRACIÓN
+// ═══════════════════════════════════════════
+async function loadAdminSection() {
+  if (!isAdmin()) {
+    showToast('Acceso solo para administradores.', 'error');
+    navigateTo('pos-section');
+    return;
+  }
+  loadAdminUsers();
+}
+
+async function loadAdminUsers() {
+  const tbody = document.getElementById('admin-users-tbody');
+  if (!tbody) return;
+  try {
+    const snap = await db.collection('users').orderBy('role').get();
+    const users = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    if (users.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="4"><div class="empty-state"><div class="empty-state-icon">👥</div><div class="empty-state-title">Sin usuarios registrados</div></div></td></tr>`;
+      return;
+    }
+    tbody.innerHTML = users.map(u => `
+      <tr>
+        <td><strong style="color:var(--text-primary)">${sanitize(u.name || u.email?.split('@')[0] || '—')}</strong></td>
+        <td style="font-size:0.8rem;color:var(--text-muted)">${sanitize(u.email || '—')}</td>
+        <td>
+          ${u.role === 'admin'
+            ? '<span class="badge badge-gold">⚙️ Admin</span>'
+            : '<span class="badge badge-info">🛒 Cajero</span>'}
+        </td>
+        <td>
+          <button class="btn btn-ghost btn-sm" onclick="openEditUser('${u.id}', '${sanitize(u.name || '')}', '${u.role}')">
+            ✏️ Editar Rol
+          </button>
+        </td>
+      </tr>`).join('');
+  } catch (err) {
+    showToast('Error al cargar usuarios: ' + err.message, 'error');
+  }
+}
+
+function openEditUser(userId, name, role) {
+  document.getElementById('edit-user-id').value   = userId;
+  document.getElementById('edit-user-name').value = name;
+  document.getElementById('edit-user-role').value = role;
+  openModal('user-role-modal');
+}
+
+async function saveUserRole() {
+  const userId = document.getElementById('edit-user-id').value;
+  const name   = document.getElementById('edit-user-name').value.trim();
+  const role   = document.getElementById('edit-user-role').value;
+  if (!userId) return;
+  try {
+    await db.collection('users').doc(userId).update({ name, role, updatedAt: firebase.firestore.FieldValue.serverTimestamp() });
+    showToast('Usuario actualizado correctamente.', 'success');
+    closeModal('user-role-modal');
+    loadAdminUsers();
+  } catch (err) {
+    showToast('Error: ' + err.message, 'error');
+  }
+}
+
+// ═══════════════════════════════════════════
+// EXPORTAR TODO
+// ═══════════════════════════════════════════
+async function exportAllDataCSV() {
+  if (!isAdmin()) { showToast('Solo administradores.', 'error'); return; }
+  showLoading();
+  try {
+    const [salesSnap, purchSnap] = await Promise.all([
+      db.collection('sales').orderBy('date', 'desc').get(),
+      db.collection('purchases').orderBy('date', 'desc').get(),
+    ]);
+    const today = todayString();
+    let csv = `EXPORTACIÓN COMPLETA - JIRETH J.C.\nGenerado: ${today}\n\n== VENTAS ==\nFecha,Hora,Cajero,Método,Total,Ganancia\n`;
+    salesSnap.docs.forEach(d => {
+      const s = d.data();
+      const dt = s.date?.toDate ? s.date.toDate() : new Date();
+      csv += `"${dt.toLocaleDateString('es-CO')}","${dt.toLocaleTimeString('es-CO',{hour:'2-digit',minute:'2-digit'})}","${s.cashierName}","${s.paymentMethod}",${s.totalAmount},${s.profit||0}\n`;
+    });
+    csv += `\n== COMPRAS ==\nFecha,Producto,Categoría,Proveedor,Cantidad,Unidad,Costo,Estado\n`;
+    purchSnap.docs.forEach(d => {
+      const p = d.data();
+      csv += `"${p.date}","${p.item}","${p.category}","${p.supplier}","${p.quantity||''}","${p.unit||''}",${p.totalCost},"${p.status}"\n`;
+    });
+    exportCSV(csv, `JirethJC_Datos_Completos_${today}.csv`);
+    showToast('Exportación completa descargada.', 'success');
+  } catch (err) {
+    showToast('Error al exportar: ' + err.message, 'error');
+  } finally {
+    hideLoading();
+  }
+}
+
+// ═══════════════════════════════════════════
+// IMPORTAR MENÚ 2026 (ADMIN)
+// ═══════════════════════════════════════════
+async function importMenu2026() {
+  if (!isAdmin()) { showToast('Solo administradores.', 'error'); return; }
+  if (!(await confirmAction('¿Estás seguro de ELIMINAR todos los productos actuales e importar la lista del 2026? Esta acción no se puede deshacer.'))) return;
+
+  const newProducts = [
+    // Desayunos
+    { name: "Caldo de costilla + huevos + chocolate", category: "Desayunos", price: 13000, cost: 6000, active: true },
+    { name: "Caldo de plátano + huevos + chocolate", category: "Desayunos", price: 13000, cost: 5000, active: true },
+    { name: "Caldo de pescado + huevos + chocolate", category: "Desayunos", price: 16000, cost: 8000, active: true },
+    { name: "Caldo de gallina + huevos + chocolate", category: "Desayunos", price: 16000, cost: 8000, active: true },
+    { name: "Tamal con chocolate y pan", category: "Desayunos", price: 13000, cost: 6000, active: true },
+    { name: "Moñona + jugo del día", category: "Desayunos", price: 16000, cost: 7000, active: true },
+    { name: "Mute con pata + chocolate y huevos", category: "Desayunos", price: 16000, cost: 8000, active: true },
+    { name: "Sopa de pajarilla + huevos + chocolate", category: "Desayunos", price: 16000, cost: 8000, active: true },
+    { name: "Sopa de criadillas + choco + huevos", category: "Desayunos", price: 16000, cost: 8000, active: true },
+    { name: "Caldo con gallina", category: "Desayunos", price: 13000, cost: 6500, active: true },
+    { name: "Costilla o plátano", category: "Desayunos", price: 7000, cost: 3500, active: true },
+    { name: "Pescado, raíz, pajarilla o mute con pata", category: "Desayunos", price: 10000, cost: 5000, active: true },
+    { name: "Tamal", category: "Desayunos", price: 8000, cost: 4000, active: true },
+    { name: "Huevos fritos con arroz", category: "Desayunos", price: 5000, cost: 2500, active: true },
+    { name: "Huevos rancheros con arroz", category: "Desayunos", price: 7000, cost: 3500, active: true },
+    { name: "Huevos con mazorca y arroz", category: "Desayunos", price: 8000, cost: 4000, active: true },
+
+    // Almuerzos
+    { name: "Carne o higado + sopa", category: "Almuerzos", price: 13000, cost: 6500, active: true },
+    { name: "Pollo, pechuga o lomo + sopa", category: "Almuerzos", price: 15000, cost: 7500, active: true },
+    { name: "Sobrebarriga + sopa", category: "Almuerzos", price: 15000, cost: 7500, active: true },
+    { name: "Gallina + sopa", category: "Almuerzos", price: 16000, cost: 8000, active: true },
+    { name: "Bagre + sopa", category: "Almuerzos", price: 16000, cost: 8000, active: true },
+    { name: "Mojarra + sopa", category: "Almuerzos", price: 16000, cost: 8000, active: true },
+    { name: "Pata o geta sudada", category: "Almuerzos", price: 15000, cost: 7500, active: true },
+    { name: "Pechuga especial", category: "Almuerzos", price: 20000, cost: 10000, active: true },
+    { name: "Mojarra especial", category: "Almuerzos", price: 24000, cost: 12000, active: true },
+
+    // Jugos
+    { name: "Jugo de naranja", category: "Jugos", price: 3500, cost: 1500, active: true },
+    { name: "Jugo de guanábana con leche", category: "Jugos", price: 5000, cost: 2500, active: true },
+    { name: "Jugo de fresa con leche", category: "Jugos", price: 5000, cost: 2500, active: true },
+
+    // Bebidas y Combos
+    { name: "Gaseosa 350", category: "Gaseosas", price: 3000, cost: 1500, active: true },
+    { name: "Gaseosa No Retornable", category: "Gaseosas", price: 3000, cost: 1500, active: true },
+    { name: "Gaseosa 1.5L Coca-Cola", category: "Gaseosas", price: 7000, cost: 4000, active: true },
+    { name: "Gaseosa 2.25L Coca-Cola", category: "Gaseosas", price: 10000, cost: 6000, active: true },
+    { name: "Gaseosa 1.5L Postobón", category: "Gaseosas", price: 5500, cost: 3500, active: true },
+    { name: "Jugos Hit", category: "Bebidas", price: 3000, cost: 1500, active: true },
+    { name: "Hit en caja", category: "Bebidas", price: 2000, cost: 1000, active: true },
+    { name: "Jugo del Valle", category: "Bebidas", price: 3000, cost: 1500, active: true },
+    { name: "Gatorade", category: "Bebidas", price: 4000, cost: 2500, active: true },
+    { name: "Refajo", category: "Bebidas", price: 7000, cost: 4000, active: true },
+    { name: "Agua", category: "Bebidas", price: 2000, cost: 1000, active: true },
+    { name: "Agua (pequeña)", category: "Bebidas", price: 1000, cost: 500, active: true },
+    { name: "Natu Malta", category: "Bebidas", price: 3000, cost: 1500, active: true },
+    { name: "Cerveza Aguila", category: "Bebidas", price: 3500, cost: 2000, active: true },
+  ];
+
+  showLoading();
+  try {
+    // 1. Obtener y borrar productos existentes
+    const snap = await db.collection('products').get();
+    const batchDeletes = snap.docs.map(d => db.collection('products').doc(d.id).delete());
+    await Promise.all(batchDeletes);
+
+    // 2. Insertar nuevos
+    const batchInserts = newProducts.map(p => db.collection('products').add({ 
+      ...p, 
+      createdAt: firebase.firestore.FieldValue.serverTimestamp() || Date.now() 
+    }));
+    await Promise.all(batchInserts);
+    
+    hideLoading();
+    // Forzar actualización si es Demo local
+    if (window._store) {
+      setTimeout(() => location.reload(), 1000);
+    }
+    showToast('¡Menú 2026 importado exitosamente!', 'success');
+  } catch (err) {
+    console.error(err);
+    hideLoading();
+    showToast('Error al importar: ' + err.message, 'error');
+  }
+}
+</script>
+
+</body>
+</html>

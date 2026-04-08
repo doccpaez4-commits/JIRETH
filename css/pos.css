@@ -1,0 +1,285 @@
+/* =====================================================
+   POS / VENTAS — Estilos Light Mode
+   ===================================================== */
+
+/* ─── Layout POS ─────────────────────────────────────── */
+.pos-layout {
+  display: grid;
+  grid-template-columns: 1fr 340px;
+  gap: 20px;
+  height: calc(100vh - var(--topbar-h) - 48px - 80px);
+  min-height: 500px;
+}
+
+/* ─── Panel Menú (izquierda) ─────────────────────────── */
+.pos-menu-panel {
+  display: flex; flex-direction: column;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+}
+
+.pos-search-area {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-card);
+}
+.search-wrapper {
+  position: relative;
+  display: flex; align-items: center;
+}
+.search-icon {
+  position: absolute; left: 12px;
+  color: var(--text-light); font-size: 0.9rem;
+  pointer-events: none;
+}
+.pos-search-area .form-input {
+  padding-left: 36px;
+  background: var(--bg-body);
+  font-size: 0.85rem;
+}
+
+/* ─── Barra de categorías ────────────────────────────── */
+.pos-category-bar {
+  display: flex; gap: 4px; flex-wrap: nowrap;
+  overflow-x: auto; padding: 10px 14px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-card);
+  scrollbar-width: none;
+}
+.pos-category-bar::-webkit-scrollbar { display: none; }
+.pos-category-bar .filter-tab {
+  flex-shrink: 0;
+  padding: 5px 14px;
+  font-size: 0.78rem;
+}
+
+/* ─── Grid de productos ──────────────────────────────── */
+.pos-products-grid {
+  flex: 1;
+  overflow-y: auto;
+  padding: 14px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px;
+  align-content: start;
+  background: var(--bg-body);
+}
+
+.product-card {
+  background: var(--bg-card);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 14px 12px;
+  cursor: pointer;
+  transition: all 0.15s;
+  display: flex; flex-direction: column;
+  align-items: center; text-align: center;
+  gap: 6px;
+  position: relative;
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+}
+.product-card::before {
+  content: '';
+  position: absolute; top: 0; left: 0; right: 0;
+  height: 3px;
+  background: var(--border);
+  transition: background 0.15s;
+}
+.product-card:hover {
+  border-color: var(--red);
+  box-shadow: 0 6px 20px rgba(220,38,38,0.12);
+  transform: translateY(-2px);
+}
+.product-card:hover::before { background: var(--red); }
+.product-card:active { transform: scale(0.96); }
+
+.product-emoji { font-size: 1.8rem; line-height: 1; }
+.product-cat-tag {
+  font-size: 0.62rem; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.5px;
+  color: var(--text-light);
+}
+.product-name {
+  font-size: 0.8rem; font-weight: 600;
+  color: var(--text-primary);
+  line-height: 1.3;
+}
+.product-price {
+  font-size: 0.95rem; font-weight: 800;
+  color: var(--red);
+  letter-spacing: -0.3px;
+}
+
+.pos-no-results {
+  grid-column: 1 / -1;
+  text-align: center; padding: 40px 20px;
+  color: var(--text-light); font-size: 0.85rem;
+}
+
+/* ─── Panel de Pedido (derecha) ──────────────────────── */
+.pos-order-panel {
+  display: flex; flex-direction: column;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+}
+
+.order-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--border);
+  background: var(--red);
+}
+.order-title {
+  font-size: 0.9rem; font-weight: 700; color: white;
+}
+.order-items-count {
+  background: rgba(255,255,255,0.25);
+  color: white;
+  font-size: 0.75rem; font-weight: 800;
+  padding: 3px 10px;
+  border-radius: 100px;
+  min-width: 24px; text-align: center;
+}
+
+.order-items-list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 10px;
+  display: flex; flex-direction: column; gap: 8px;
+}
+
+.order-empty {
+  flex: 1;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  padding: 40px 20px; text-align: center;
+  color: var(--text-light);
+  height: 100%;
+}
+.order-empty-icon { font-size: 2.5rem; opacity: 0.35; margin-bottom: 10px; }
+.order-empty-text { font-size: 0.82rem; color: var(--text-light); }
+
+/* ─── Item de Pedido ─────────────────────────────────── */
+.order-item {
+  display: flex; align-items: center; gap: 8px;
+  padding: 10px 12px;
+  background: var(--bg-body);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  transition: border-color 0.15s;
+}
+.order-item:hover { border-color: var(--red-medium); }
+
+.order-item-info { flex: 1; min-width: 0; }
+.order-item-name {
+  font-size: 0.8rem; font-weight: 600;
+  color: var(--text-primary);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.order-item-unit { font-size: 0.7rem; color: var(--text-muted); }
+
+.order-item-controls {
+  display: flex; align-items: center; gap: 4px;
+  flex-shrink: 0;
+}
+.qty-btn {
+  width: 26px; height: 26px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: white; color: var(--text-secondary);
+  font-size: 0.9rem; font-weight: 700;
+  cursor: pointer; display: flex; align-items: center; justify-content: center;
+  transition: all 0.15s;
+}
+.qty-btn:hover { background: var(--red); border-color: var(--red); color: white; }
+.qty-value {
+  font-size: 0.85rem; font-weight: 700; color: var(--text-primary);
+  min-width: 20px; text-align: center;
+}
+.order-item-subtotal {
+  font-size: 0.85rem; font-weight: 700;
+  color: var(--red); flex-shrink: 0;
+  min-width: 60px; text-align: right;
+}
+.remove-item-btn {
+  background: none; border: none; cursor: pointer;
+  color: var(--text-light); font-size: 0.85rem;
+  padding: 4px; border-radius: 4px;
+  transition: all 0.15s; flex-shrink: 0;
+}
+.remove-item-btn:hover { background: var(--danger-bg); color: var(--danger); }
+
+/* ─── Footer del Pedido ──────────────────────────────── */
+.order-footer {
+  padding: 14px;
+  border-top: 1px solid var(--border);
+  background: var(--bg-card);
+}
+
+.order-summary {
+  background: var(--bg-body);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 12px;
+  margin-bottom: 12px;
+}
+.order-summary-row {
+  display: flex; align-items: center; justify-content: space-between;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  padding: 3px 0;
+}
+.order-summary-row.order-total {
+  margin-top: 8px; padding-top: 10px;
+  border-top: 1px dashed var(--border-strong);
+  font-size: 0.95rem; font-weight: 800;
+  color: var(--text-primary);
+}
+.total-value {
+  font-size: 1.2rem; font-weight: 800;
+  color: var(--red);
+  letter-spacing: -0.5px;
+}
+
+.payment-section { margin-bottom: 12px; }
+.payment-label {
+  font-size: 0.72rem; font-weight: 700;
+  color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px;
+  margin-bottom: 6px; display: block;
+}
+
+.btn-gold.btn-block.btn-lg {
+  font-size: 1rem;
+  background: var(--red);
+  border-color: var(--red);
+  box-shadow: 0 4px 16px rgba(220,38,38,0.35);
+  letter-spacing: 0.2px;
+}
+.btn-gold.btn-block.btn-lg:hover {
+  background: var(--red-dark);
+  border-color: var(--red-dark);
+}
+
+/* ─── Recibo de Impresión ────────────────────────────── */
+#print-receipt { display: none; }
+
+@media (max-width: 900px) {
+  .pos-layout {
+    grid-template-columns: 1fr;
+    height: auto;
+  }
+  .pos-order-panel {
+    min-height: 500px;
+  }
+  .pos-products-grid {
+    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+    min-height: 300px;
+  }
+}
